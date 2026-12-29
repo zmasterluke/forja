@@ -36,7 +36,3 @@ As ilustrações são desenhadas em código (`src/ui/Figure.tsx`): cada exercíc
 - Fonte tipográfica: Archivo (OFL). Ícones: Lucide (ISC).
 
 As sugestões do app são orientativas e não substituem um profissional.
-
-## Avatar 3D
-
-`scripts/build-avatar.py` esculpe o corpo-base e o short e grava `public/avatar.bin`. `src/lib/avatar.ts` deforma essa malha: para cada configuração, `solve` ajusta o corpo até que as medidas tiradas da própria malha batam com as pedidas. `src/ui/avatar3d.ts` desenha com three.js, carregado só nessa tela. As configurações ficam em `kv/avatar` e nunca leem nem gravam peso, medidas ou perfil.

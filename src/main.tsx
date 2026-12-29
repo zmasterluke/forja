@@ -14,14 +14,13 @@ import { Day, EditRoutine, ExercisePage, Organize, Prepare, Workouts } from './s
 import { Player, Summary, useNow } from './screens/Player'
 import { Cardio, Mover } from './screens/Cardio'
 import { Progress } from './screens/Progress'
-import { Avatar } from './screens/Avatar'
 import { Foods, Nutrition } from './screens/Nutrition'
 import { Achievements, Goals, ProfilePage } from './screens/Profile'
 import { clock } from './lib/dates'
 
 const VIEWS: Record<string, [() => ComponentChildren, string]> = {
   inicio: [Home, 'inicio'], treinos: [Workouts, 'treinos'], dia: [Day, 'treinos'], organizar: [Organize, 'treinos'], preparar: [Prepare, 'treinos'], editar: [EditRoutine, 'treinos'], exercicio: [ExercisePage, 'treinos'],
-  treino: [Player, ''], resumo: [Summary, 'evolucao'], cardio: [Cardio, 'cardio'], mover: [Mover, ''], evolucao: [Progress, 'evolucao'], avatar: [Avatar, 'evolucao'], nutricao: [Nutrition, 'inicio'], alimentos: [Foods, 'inicio'],
+  treino: [Player, ''], resumo: [Summary, 'evolucao'], cardio: [Cardio, 'cardio'], mover: [Mover, ''], evolucao: [Progress, 'evolucao'], nutricao: [Nutrition, 'inicio'], alimentos: [Foods, 'inicio'],
   perfil: [ProfilePage, 'perfil'], metas: [Goals, 'perfil'], conquistas: [Achievements, 'perfil'],
 }
 const TABS = [['inicio', 'Início', House], ['treinos', 'Treinos', Dumbbell], ['cardio', 'Cardio', HeartPulse], ['evolucao', 'Evolução', TrendingUp], ['perfil', 'Perfil', UserRound]] as const

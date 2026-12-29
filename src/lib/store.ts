@@ -1,4 +1,3 @@
-import { cleanState, type AvatarState } from './avatar'
 import { computed, signal, type Signal } from '@preact/signals'
 import { EX } from '../data/exercises'
 import { DEFAULT_WEEK, ROUTINES } from '../data/routines'
@@ -31,7 +30,6 @@ export const meals = signal<Meal[]>([])
 export const customFoods = signal<Food[]>([])
 export const routineList = signal<Routine[]>([])
 export const overrides = signal<Override[]>([])
-export const avatar = signal<AvatarState>(cleanState(null))
 export const active = signal<ActiveSession | null>(null)
 export const unlocked = signal<Record<string, string>>({})
 export const challengePick = signal<Record<string, string>>({})
@@ -90,7 +88,7 @@ export const load = async () => {
     unlocked.value = (kv.unlocked as Record<string, string>) ?? {}
     challengePick.value = (kv.challengePick as Record<string, string>) ?? {}
     restPrefs.value = (kv.restPrefs as Record<string, number>) ?? {}
-    avatar.value = cleanState(kv.avatar)
+    if (kv.avatar) void D.del('kv', 'avatar') // sobra do avatar 3D, retirado do app
     active.value = (kv.active as ActiveSession) ?? null
     profile.value = (kv.profile as Profile) ?? null
     ready.value = true
@@ -223,11 +221,3 @@ export const pickChallenge = async (id: string) => { const next = { ...challenge
 export const plateOf = (ex: string) => stepFor(EX.get(ex)!, settings.value.plate)
 
 setInterval(() => { const t = iso(); if (t !== today.value) today.value = t }, 20_000)
-
-// ── Avatar 3D ── vive só em kv: nunca lê nem grava peso, medidas ou perfil.
-let avatarTimer = 0
-export const setAvatar = (patch: Partial<AvatarState>) => {
-  avatar.value = { ...avatar.value, ...patch }
-  clearTimeout(avatarTimer); avatarTimer = setTimeout(flushAvatar, 300) as unknown as number
-}
-export const flushAvatar = () => { if (!avatarTimer) return; clearTimeout(avatarTimer); avatarTimer = 0; void guard(D.setKv('avatar', avatar.value)) }
