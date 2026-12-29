@@ -15,11 +15,13 @@
     "@preact/signals": "^2.12.0",
     "idb": "^8.0.4",
     "lucide-preact": "^1.96.0",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",

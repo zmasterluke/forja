@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { ArrowRight, Camera, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-preact'
+import { ArrowRight, Camera, ChevronRight, PersonStanding, Pencil, Plus, Trash2 } from 'lucide-preact'
 import { EX, GROUPS } from '../data/exercises'
 import { countSets, goalProgress, historyOf, num, setsDone, signed, volume } from '../lib/calc'
 import { DAY3, addDays, fmtFull, fmtMonth, fmtShort, iso, monthKey, parse, weekDays, weekStart } from '../lib/dates'
@@ -36,6 +36,7 @@ const Body = () => {
     <Card><Head title={name}><Seg label="Período" value={per} options={PERIODS.map(([a, b]) => [a, b.replace(' dias', ' d').replace(' meses', ' m').replace('1 ano', '1 a')])} onChange={setPer} /></Head>
       {pts.length ? <LineChart title={name} unit={unit} data={pts.map((m) => ({ date: m.date, v: m[k]! }))} goal={k === 'weight' ? { v: p.goalWeight, name: 'Meta' } : undefined} /> : <Empty title={all.length ? 'Nada neste período' : `Sem registros de ${name.toLowerCase()}`}>{all.length ? 'Escolha um período maior.' : 'Registre a primeira medida para começar o gráfico.'}</Empty>}
       {pts.length > 1 && <p class="fine">{signed(pts.at(-1)![k]! - pts[0][k]!)} {unit} no período.</p>}</Card>
+    <a class="card avk" href={href('avatar')}><PersonStanding /><span><b>Avatar 3D</b><small>Experimente proporções sem mexer nos seus registros</small></span><ChevronRight /></a>
     <Compare /><Photos /><MeasureList /></>
 }
 const Compare = () => {
