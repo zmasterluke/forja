@@ -1,5 +1,5 @@
-const CACHE = 'forja-7134994ee976'
-const FILES = ["assets/archivo-extra-wdth-normal-BQFh15pT.woff2","assets/archivo-latin-ext-wdth-normal-DoIm6L5f.woff2","assets/archivo-latin-wdth-normal-BiZWqQLQ.woff2","assets/index-7LApdsZ1.js","assets/index-BUWPQeJ2.css","icon-192.png","icon-512.png","icon-maskable-512.png","icon.svg","index.html","manifest.webmanifest"]
+const CACHE = 'forja-126a41c0a122'
+const FILES = ["assets/archivo-extra-wdth-normal-BQFh15pT.woff2","assets/archivo-latin-ext-wdth-normal-DoIm6L5f.woff2","assets/archivo-latin-wdth-normal-BiZWqQLQ.woff2","assets/index-D6gmhAPl.js","assets/index-DY3LNwmv.css","icon-192.png","icon-512.png","icon-maskable-512.png","icon.svg","index.html","manifest.webmanifest"]
 
 self.addEventListener('install', (e) => {
   // "reload" ignora o cache HTTP, para nunca misturar arquivos de versões diferentes.
