@@ -1,3 +1,4 @@
+import { Component, createRef } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import type { Exercise, Pose, Pt } from '../lib/types'
 
@@ -109,15 +110,14 @@ const Front = ({ q, e, hot }: { q: Pose; e: Exercise; hot: (m: string) => string
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** `live` anima do início ao fim do movimento; sem ele, mostra a posição inicial em sombra e a final em destaque. */
-export const Figure = ({ e, live }: { e: Exercise; live?: boolean }) => {
+const Drawing = ({ e, live }: { e: Exercise; live?: boolean }) => {
   const [t, setT] = useState(live ? 0 : 1)
   useEffect(() => {
     if (!live || calm()) { setT(1); return }
     let id = 0, last = 0; const t0 = performance.now()
     const tick = (now: number) => {
       id = requestAnimationFrame(tick)
-      if (now - last < 32) return
+      if (now - last < 32 || document.activeElement?.matches('input,textarea')) return // digitar tem prioridade
       last = now
       // 1,1 s de ida, pausa, 1,7 s de volta, pausa.
       const c = ((now - t0) / 1000) % 3.6
@@ -137,3 +137,28 @@ export const Figure = ({ e, live }: { e: Exercise; live?: boolean }) => {
     </svg>
   )
 }
+
+const drawn = new Map<string, string>()
+let watcher: IntersectionObserver | null = null
+const waiting = new WeakMap<Element, () => void>()
+const watch = (el: Element, f: () => void) => {
+  watcher ??= new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { watcher!.unobserve(x.target); waiting.get(x.target)?.() } }, { rootMargin: '300px' })
+  waiting.set(el, f); watcher.observe(el)
+}
+/** Figura parada: só é desenhada perto da área visível, uma única vez, e depois é reaproveitada pronta. */
+class Still extends Component<{ e: Exercise }, { on: boolean }> {
+  box = createRef<HTMLDivElement>()
+  state = { on: typeof IntersectionObserver === 'undefined' || drawn.has(this.props.e.id) }
+  shouldComponentUpdate(p: { e: Exercise }, s: { on: boolean }) { return p.e.id !== this.props.e.id || s.on !== this.state.on }
+  componentDidMount() { if (this.state.on) this.keep(); else watch(this.box.current!, () => this.setState({ on: true })) }
+  componentDidUpdate() { if (this.state.on) this.keep() }
+  componentWillUnmount() { if (!this.state.on && this.box.current) watcher?.unobserve(this.box.current) }
+  keep() { const { id } = this.props.e; if (!drawn.has(id)) drawn.set(id, this.box.current!.innerHTML) }
+  render() {
+    const { e } = this.props, html = drawn.get(e.id)
+    if (html) return <div key={`h${e.id}`} class="figb" ref={this.box} dangerouslySetInnerHTML={{ __html: html }} />
+    return <div key={`d${e.id}`} class="figb" ref={this.box}>{this.state.on ? <Drawing e={e} /> : <svg class="fig" viewBox="0 -16 200 170" role="img" aria-label={`Ilustração: ${e.name}`} />}</div>
+  }
+}
+/** `live` anima do início ao fim do movimento; sem ele, mostra a posição inicial em sombra e a final em destaque. */
+export const Figure = ({ e, live }: { e: Exercise; live?: boolean }) => (live ? <Drawing e={e} live /> : <Still e={e} />)

@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { ArrowLeft, Check, Minus, Plus, X } from 'lucide-preact'
+import { ArrowLeft, Check, Minus, Plus, Search, X } from 'lucide-preact'
 import { num } from '../lib/calc'
-import { toast } from '../lib/store'
+import { say, toast } from '../lib/store'
 import { back, closeSheet, openSheet, sheet } from './nav'
 
 type Kids = { children?: ComponentChildren }
@@ -25,8 +25,12 @@ export const Head = ({ title, children }: { title: string } & Kids) => <div clas
 
 export const Seg = <T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) =>
   <div class="seg" role="group" aria-label={label}>{options.map(([v, n]) => <button type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{n}</button>)}</div>
-export const Chips = <T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) =>
-  <div class="chips" role="group" aria-label={label}>{options.map(([v, n]) => <button type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{n}</button>)}</div>
+export const Chips = <T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) => {
+  const ref = useRef<HTMLDivElement>(null)
+  // A opção escolhida pode começar fora da tela, como "Jantar".
+  useEffect(() => { const c = ref.current, b = c?.querySelector<HTMLElement>('[aria-pressed=true]'); if (c && b && b.offsetLeft + b.offsetWidth > c.offsetLeft + c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2 }, [])
+  return <div ref={ref} class="chips" role="group" aria-label={label}>{options.map(([v, n]) => <button type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{n}</button>)}</div>
+}
 
 export const Bar = ({ v, label, tone = '' }: { v: number; label: string; tone?: string }) =>
   <div class={`bar ${tone}`} role="progressbar" aria-label={label} aria-valuenow={Math.round(Math.min(1, v) * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(1, Math.max(0, v)) * 100}%` }} /></div>
@@ -37,6 +41,14 @@ export const Ring = ({ v, size = 64, children, label }: { v: number; size?: numb
     <svg width={size} height={size}><circle cx={size / 2} cy={size / 2} r={r} class="tr" /><circle cx={size / 2} cy={size / 2} r={r} class="va" stroke-dasharray={c} stroke-dashoffset={c * (1 - Math.min(1, Math.max(0, v)))} /></svg>
     <div>{children}</div>
   </div>
+}
+
+/** Busca que não trava a digitação: o texto aparece na hora e a lista só é refeita quando os dedos param. */
+export const SearchBox = ({ id, label, placeholder, value = '', onChange, auto }: { id: string; label: string; placeholder: string; value?: string; onChange: (s: string) => void; auto?: boolean }) => {
+  const [t, setT] = useState(value), timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const input = (s: string) => { setT(s); clearTimeout(timer.current); if (s) timer.current = window.setTimeout(() => onChange(s), 200); else onChange('') }
+  return <label class="srch"><Search /><input id={id} type="search" enterkeyhint="search" autocomplete="off" value={t} placeholder={placeholder} aria-label={label} data-auto={auto || undefined} onInput={(e) => input(e.currentTarget.value)} /></label>
 }
 
 /** Aceita vírgula ou ponto. Vazio vira null. */
@@ -52,7 +64,7 @@ export const NumField = ({ label, value, onChange, unit, min = 0, max = 9999, hi
     setErr(bad); const out = bad ? NaN : n; own.current = out; onChange(out)
   }
   return <label class="fld" for={id}><span>{label}</span>
-    <span class={`inp ${err ? 'bad' : ''}`}><input id={id} inputMode={int ? 'numeric' : 'decimal'} autocomplete="off" value={txt} onInput={(e) => input(e.currentTarget.value)} aria-invalid={!!err} />{unit && <em>{unit}</em>}</span>
+    <span class={`inp ${err ? 'bad' : ''}`}><input id={id} inputMode={int ? 'numeric' : 'decimal'} enterkeyhint="done" autocomplete="off" value={txt} onFocus={(e) => e.currentTarget.select()} onInput={(e) => input(e.currentTarget.value)} aria-invalid={!!err} />{unit && <em>{unit}</em>}</span>
     {(err || hint) && <small class={err ? 'err' : ''}>{err || hint}</small>}</label>
 }
 export const TextField = ({ label, value, onChange, id, placeholder, max = 60 }: { label: string; value: string; onChange: (s: string) => void; id: string; placeholder?: string; max?: number }) =>
@@ -67,8 +79,8 @@ export const Stepper = ({ label, value, step, onChange, unit, min = 0, max = 999
   const set = (n: number) => { setTxt(null); onChange(Math.min(max, Math.max(min, Math.round(n * 100) / 100))) }
   return <div class="stp"><span id={`${id}-l`}>{label}</span><div>
     <button type="button" aria-label={`Diminuir ${label.toLowerCase()}`} onClick={() => set((value ?? 0) - step)}><Minus /></button>
-    <span class="stv"><input id={id} aria-labelledby={`${id}-l`} inputMode="decimal" autocomplete="off" value={txt ?? (value == null ? '' : num(value, 2).replace(/\./g, ''))} placeholder="–"
-      onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const s = e.currentTarget.value; setTxt(s); const n = parseNum(s); if (n === null) onChange(null); else if (!Number.isNaN(n) && n >= min && n <= max) onChange(n) }} onBlur={() => setTxt(null)} /><em>{unit}</em></span>
+    <span class="stv"><input id={id} aria-labelledby={`${id}-l`} inputMode="decimal" enterkeyhint="done" autocomplete="off" value={txt ?? (value == null ? '' : num(value, 2).replace(/\./g, ''))} placeholder="–"
+      onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const s = e.currentTarget.value; setTxt(s); const n = parseNum(s); if (n === null) onChange(null); else if (!Number.isNaN(n) && n >= min && n <= max) onChange(n) }} onBlur={() => { const n = txt === null ? null : parseNum(txt); if (n !== null && n > max) { set(max); say(`O máximo aqui é ${num(max)} ${unit}`) } else if (n !== null && n < min) set(min); setTxt(null) }} /><em>{unit}</em></span>
     <button type="button" aria-label={`Aumentar ${label.toLowerCase()}`} onClick={() => set((value ?? 0) + step)}><Plus /></button>
   </div></div>
 }
@@ -80,7 +92,7 @@ export const SheetHost = () => {
   const ref = useRef<HTMLDivElement>(null); const from = useRef<Element | null>(null); const open = !!sheet.value
   useEffect(() => {
     if (!open) return
-    from.current = document.activeElement; ref.current?.focus(); document.documentElement.classList.add('lock')
+    from.current = document.activeElement; (ref.current?.querySelector<HTMLElement>('[data-auto]') ?? ref.current)?.focus(); document.documentElement.classList.add('lock')
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') void closeSheet()
       if (e.key !== 'Tab' || !ref.current) return

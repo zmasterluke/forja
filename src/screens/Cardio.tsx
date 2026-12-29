@@ -28,12 +28,13 @@ export const Cardio = () => {
 const Programs = () => {
   const pid = settings.value.cardioProgram ?? PROGRAMS[0].id, p = PROGRAMS.find((x) => x.id === pid) ?? PROGRAMS[0]
   const done = new Set(cardio.value.map((c) => c.programStep).filter(Boolean)), next = p.sessions.find((s) => !done.has(`${p.id}/${s.id}`))
-  const weeks = [...new Set(p.sessions.map((s) => s.week))]
+  const weeks = [...new Set(p.sessions.map((s) => s.week))], [all, setAll] = useState(false), now = next?.week ?? 0
   return <><Chips label="Programa" value={p.id} options={PROGRAMS.map((x) => [x.id, x.name])} onChange={(x) => void saveSettings({ cardioProgram: x })} />
     <Card cls="hero sm"><p class="when">{next ? `Semana ${next.week} de ${weeks.length}` : 'Programa concluído'}</p><h2>{next?.name ?? p.name}</h2><p class="tx">{p.about}</p>
       {next ? <><p class="meta">{Math.round(sumSeconds(next.steps) / 60)} min · intensidade {rate(next.steps).toLowerCase()} · cerca de {planKcal(next.steps)} kcal (estimativa)</p><Btn wide onClick={() => void go('mover', `p-${p.id}-${next.id}`)}><Play />Iniciar sessão</Btn></> : <Btn wide kind="soft" onClick={() => void saveSettings({ cardioProgram: PROGRAMS.find((x) => x.id !== p.id)!.id })}>Ir para o próximo programa</Btn>}</Card>
     <p class="note">Duas sessões curtas por semana melhoram o fôlego sem atrapalhar o ganho de massa. Faça depois da musculação ou em dia de descanso.</p>
-    {weeks.map((w) => <section><Head title={`Semana ${w}`} /><div class="list">{p.sessions.filter((s) => s.week === w).map((s) => <a href={href('mover', `p-${p.id}-${s.id}`)}><span><b>{s.name}</b><small>{Math.round(sumSeconds(s.steps) / 60)} min · {rate(s.steps)}</small></span>{done.has(`${p.id}/${s.id}`) ? <Tick /> : <ChevronRight />}</a>)}</div></section>)}</>
+    {weeks.filter((w) => all || w === now).map((w) => <section><Head title={`Semana ${w}`} /><div class="list">{p.sessions.filter((s) => s.week === w).map((s) => <a href={href('mover', `p-${p.id}-${s.id}`)}><span><b>{s.name}</b><small>{Math.round(sumSeconds(s.steps) / 60)} min · {rate(s.steps)}</small></span>{done.has(`${p.id}/${s.id}`) ? <Tick /> : <ChevronRight />}</a>)}</div></section>)}
+    <Btn wide kind="ghost" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver as ${weeks.length} semanas`}</Btn></>
 }
 const Activities = () => <><Head title="Circuitos" /><div class="list">{CIRCUITS.map((c) => <a href={href('mover', `c-${c.id}`)}><span><b>{c.name}</b><small>{c.about}</small><small>{Math.round(sumSeconds(c.steps) / 60)} min · {c.intensity} · {LEVEL[c.level]} · ~{planKcal(c.steps)} kcal</small></span><ChevronRight /></a>)}</div>
   <Head title="Atividades livres" /><div class="exg">{EXERCISES.filter((e) => e.cardio).map((e) => <a href={href('mover', `a-${e.id}`)}><div class="th"><Figure e={e} /></div><b>{e.name}</b><small>{e.cardio!.minutes} min · {e.cardio!.intensity} · {LEVEL[e.level]}</small><small>~{kcalFromMet(e.cardio!.met, currentWeight.value, e.cardio!.minutes * 60)} kcal</small></a>)}</div>

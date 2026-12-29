@@ -12,7 +12,16 @@ let done: (() => void) | null = null
 const settle = () => { done?.(); done = null; closing = null }
 
 addEventListener('popstate', () => { if (closing) { settle(); return } if (sheet.value) sheet.value = null })
-addEventListener('hashchange', () => { route.value = read(); if (sheet.value) sheet.value = null; scrollTo(0, 0) })
+// Cada tela do histórico guarda sua rolagem: voltar leva ao mesmo ponto, e abrir uma tela nova começa do topo.
+const spots = new Map<number, number>(); let spot = 0, serial = 0
+const arrive = () => {
+  const old = (history.state as { spot?: number } | null)?.spot
+  if (old !== undefined && spots.has(old)) { spot = old; const y = spots.get(old)!; requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y))); return }
+  spot = Date.now() * 100 + (serial++ % 100); spots.set(spot, 0); history.replaceState({ ...(history.state as object | null), spot }, ''); scrollTo(0, 0)
+}
+history.scrollRestoration = 'manual'; arrive()
+addEventListener('scroll', () => { spots.set(spot, scrollY) }, { passive: true })
+addEventListener('hashchange', () => { route.value = read(); if (sheet.value) sheet.value = null; arrive() })
 
 /** Abre um painel e cria uma entrada no histórico, para o botão voltar do Android fechá-lo. */
 export const openSheet = async (render: () => ComponentChildren) => {

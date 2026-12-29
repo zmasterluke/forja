@@ -47,5 +47,13 @@ const App = () => {
     <Safe key={`${name}/${['preparar', 'editar', 'mover', 'exercicio', 'dia', 'resumo'].includes(name) ? route.value.param : ''}`}><View /></Safe>
     {!full && active.value && name !== 'inicio' && <Resume />}<SheetHost /><ToastHost /></div>
 }
+// Teclado aberto: some com a barra inferior para sobrar tela. "Concluído" no teclado fecha o campo.
+{
+  const typing = (e: EventTarget | null) => e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !['checkbox', 'file', 'date'].includes(e.type))
+  let tall = innerHeight, wide = innerWidth
+  const fit = () => { if (innerWidth !== wide) { wide = innerWidth; tall = innerHeight } tall = Math.max(tall, innerHeight); const open = typing(document.activeElement) && innerHeight < tall * 0.78, was = document.documentElement.classList.toggle('kb', open); if (was) document.activeElement!.scrollIntoView({ block: 'center' }) }
+  addEventListener('resize', fit); addEventListener('focusout', () => setTimeout(fit))
+  addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && typing(e.target)) e.target.blur() })
+}
 startPwa()
 void load().then(() => render(<App />, document.getElementById('app')!))

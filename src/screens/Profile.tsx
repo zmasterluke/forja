@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Award, CalendarDays, Camera, ChevronRight, Download, Dumbbell, Flame, HeartPulse, Lock, Scale, Sparkles, Trophy, Upload, Utensils } from 'lucide-preact'
 import { exportAll, importAll, validateBackup, wipe } from '../lib/db'
 import { num, suggestGoals } from '../lib/calc'
-import { diffDays, fmtFull, iso } from '../lib/dates'
+import { diffDays, fmtFull, fmtShort, iso } from '../lib/dates'
 import { askPersist, currentHeight, currentWeight, game, photos, profile, saveProfile, saveSettings, say, settings, today } from '../lib/store'
 import { xpForLevel } from '../lib/game'
 import type { Backup } from '../lib/types'
@@ -69,5 +69,5 @@ export const Achievements = () => {
   const g = game.value
   return <Page title="Nível e conquistas" onBack="perfil"><Card cls="lvh"><Ring v={g.level.progress} size={132} label="Progresso do nível"><b class="xl">{g.level.n}</b></Ring><h2>{g.level.name}</h2><p class="tx">{num(g.xp - xpForLevel(g.level.n))} de {num(g.level.to - g.level.from)} XP neste nível</p></Card>
     <Card><Head title="Como ganhar XP" /><ul class="cmp"><li><span>Treino completo</span><b>100 + 5 por série</b></li><li><span>Treino curto</span><b>70 + 5 por série</b></li><li><span>Recorde pessoal</span><b>25 cada</b></li><li><span>Cardio</span><b>40 + 3 por minuto</b></li><li><span>Desafio semanal</span><b>150</b></li><li><span>Metas do mês</span><b>300</b></li></ul><p class="fine">Descansar ou perder um dia nunca tira XP.</p></Card>
-    <Head title="Conquistas" /><div class="ach">{[...g.achievements].sort((a, b) => Number(b.done) - Number(a.done)).map((a) => { const I = ICON[a.icon] ?? Award; return <div class={a.done ? 'on' : ''}><i>{a.done ? <I /> : <Lock />}</i><b>{a.name}</b><small>{a.about}</small>{a.done ? <small class="ok">{a.on ? fmtFull(a.on) : 'Desbloqueada'} · +{a.xp} XP</small> : <><Bar v={a.now / a.target} label={a.name} /><small>{num(Math.min(a.now, a.target))} de {num(a.target)}</small></>}</div> })}</div></Page>
+    <Head title="Conquistas" /><div class="ach">{[...g.achievements].sort((a, b) => Number(b.done) - Number(a.done)).map((a) => { const I = ICON[a.icon] ?? Award; return <div class={a.done ? 'on' : ''}><i>{a.done ? <I /> : <Lock />}</i><b>{a.name}</b><small>{a.about}</small>{a.done ? <small class="ok">+{a.xp} XP{a.on ? `, ${fmtShort(a.on)}` : ''}</small> : <><Bar v={a.now / a.target} label={a.name} /><small>{num(Math.min(a.now, a.target))} de {num(a.target)}</small></>}</div> })}</div></Page>
 }

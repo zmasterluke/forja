@@ -1,11 +1,11 @@
-import { useState } from 'preact/hooks'
-import { ChevronLeft, ChevronRight, Copy, Pencil, Plus, Search, X } from 'lucide-preact'
+import { useMemo, useState } from 'preact/hooks'
+import { ChevronLeft, ChevronRight, Copy, Pencil, Plus, X } from 'lucide-preact'
 import { SLOTS } from '../data/foods'
 import { num } from '../lib/calc'
 import { addDays, fmtLong, relative } from '../lib/dates'
 import { customFoods, foodStore, foods, mealStore, meals, removeWithUndo, say, settings, today, uid } from '../lib/store'
 import type { Food, Meal } from '../lib/types'
-import { Btn, Card, Chips, Empty, Head, IconBtn, NumField, Page, Ring, SheetHead, Bar, Switch, TextField } from '../ui/bits'
+import { Btn, Card, Chips, Empty, Head, IconBtn, NumField, Page, Ring, SearchBox, SheetHead, Bar, Switch, TextField } from '../ui/bits'
 import { closeSheet, go, href, openSheet } from '../ui/nav'
 import { Columns } from '../ui/Chart'
 
@@ -13,6 +13,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 export const portion = (f: Food, g: number) => { const k = g / f.base, m = (v: number | null) => (v == null ? null : r1(v * k)); return { kcal: Math.round(f.kcal * k), p: m(f.p), c: m(f.c), f: m(f.f) } }
 const sum = (l: Meal[], k: 'kcal' | 'p' | 'c' | 'f') => l.reduce((a, m) => a + (m[k] ?? 0), 0)
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const names = new WeakMap<Food, string>(), plain = (f: Food) => { let n = names.get(f); if (n === undefined) names.set(f, (n = norm(f.name))); return n }
 const slotNow = () => { const h = new Date().getHours(); return h < 10 ? SLOTS[0] : h < 15 ? SLOTS[1] : h < 18 ? SLOTS[2] : h < 22 ? SLOTS[4] : SLOTS[5] }
 const at = (date: string) => new Date(`${date}T12:00`).getTime() + (Date.now() % 1e6)
 
@@ -39,12 +40,14 @@ export const Nutrition = () => {
 
 const openAdd = (d: string) => openSheet(() => <Finder d={d} />)
 const Finder = ({ d }: { d: string }) => {
-  const [q, setQ] = useState(''), words = norm(q).split(/\s+/).filter(Boolean)
-  const recent = [...new Map([...meals.value].reverse().filter((m) => m.foodId).map((m) => [m.foodId!, m])).keys()].slice(0, 8).map((id) => foods.value.find((f) => f.id === id)).filter((f): f is Food => !!f)
-  const res = words.length ? foods.value.filter((f) => words.every((w) => norm(f.name).includes(w))).sort((a, b) => Number(norm(b.name).startsWith(words[0])) - Number(norm(a.name).startsWith(words[0]))).slice(0, 40) : recent.length ? recent : foods.value.slice(0, 2)
-  return <><SheetHead title="Adicionar alimento" /><label class="srch"><Search /><input id="busca-al" type="search" value={q} placeholder="Arroz, frango, banana" aria-label="Buscar alimento" onInput={(e) => setQ(e.currentTarget.value)} /></label>
-    <p class="mut">{words.length ? `${res.length}${res.length === 40 ? ' ou mais' : ''} resultados` : recent.length ? 'Recentes' : 'Seus suplementos'}</p>
+  const [q, setQ] = useState(''), [max, setMax] = useState(20), words = norm(q).split(/\s+/).filter(Boolean)
+  const recent = useMemo(() => [...new Map([...meals.value].reverse().filter((m) => m.foodId).map((m) => [m.foodId!, m])).keys()].slice(0, 8).map((id) => foods.value.find((f) => f.id === id)).filter((f): f is Food => !!f), [meals.value, foods.value])
+  const found = useMemo(() => foods.value.filter((f) => { const n = plain(f); return words.every((w) => n.includes(w)) }).sort((a, b) => Number(plain(b).startsWith(words[0])) - Number(plain(a).startsWith(words[0]))), [q, foods.value])
+  const res = words.length ? found.slice(0, max) : recent.length ? recent : foods.value.slice(0, 2)
+  return <><SheetHead title="Adicionar alimento" /><SearchBox id="busca-al" label="Buscar alimento" placeholder="Arroz, frango, banana" auto onChange={(x) => { setQ(x); setMax(20) }} />
+    <p class="mut">{words.length ? found.length === 1 ? '1 resultado' : `${found.length} resultados` : recent.length ? 'Recentes' : 'Seus suplementos'}</p>
     <div class="list">{res.map((f) => <button type="button" onClick={() => void openSheet(() => <Portion f={f} d={d} />)}><span><b>{f.name}</b><small>{num(f.kcal)} kcal e {f.p == null ? '–' : num(f.p)} g de proteína em {num(f.base)} g{f.estimated ? ' · estimado' : ''}</small></span><ChevronRight /></button>)}</div>
+    {words.length > 0 && found.length > max && <Btn wide kind="ghost" onClick={() => setMax(max + 40)}>Mostrar mais</Btn>}
     {words.length > 0 && !res.length && <Empty title="Não está na tabela">Cadastre com os dados do rótulo ou registre só as calorias.</Empty>}
     <div class="row2"><Btn kind="soft" onClick={() => void openSheet(() => <FoodForm name={q} after={(f) => void openSheet(() => <Portion f={f} d={d} />)} />)}>Cadastrar</Btn><Btn kind="soft" onClick={() => void openSheet(() => <Quick d={d} />)}>Só calorias</Btn></div></>
 }

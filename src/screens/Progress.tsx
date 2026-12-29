@@ -44,7 +44,7 @@ const Compare = () => {
   const A = a && dates.includes(a) ? a : dates[0], B = b && dates.includes(b) ? b : dates[dates.length - 1]
   const at = (d: string, k: MeasureKey) => measures.value.filter((m) => m.date <= d && m[k]).at(-1)?.[k]
   const rows = METRICS.map(([k, n, u]) => ({ n, u, x: at(A, k), y: at(B, k) })).filter((r) => r.x && r.y)
-  const Sel = ({ v, on, label, id }: { v: string; on: (s: string) => void; label: string; id: string }) => <label class="slc"><select id={id} aria-label={label} value={v} onChange={(e) => on(e.currentTarget.value)}>{dates.map((d) => <option value={d}>{fmtFull(d)}</option>)}</select></label>
+  const Sel = ({ v, on, label, id }: { v: string; on: (s: string) => void; label: string; id: string }) => <label class="slc"><select id={id} aria-label={label} value={v} onChange={(e) => on(e.currentTarget.value)}>{dates.map((d) => <option value={d}>{d.split('-').reverse().join('/').replace(/\d\d(\d\d)$/, '$1')}</option>)}</select></label>
   return <Card><Head title="Comparar períodos" /><div class="g2"><Sel id="cmp-a" v={A} on={setA} label="De" /><Sel id="cmp-b" v={B} on={setB} label="Até" /></div>
     <ul class="cmp">{rows.map((r) => <li><span>{r.n}</span><b>{num(r.x!)} → {num(r.y!)}</b><em>{r.x === r.y ? 'igual' : `${signed(r.y! - r.x!)} ${r.u}`}</em></li>)}</ul><p class="fine">Usa a última medida registrada até cada data.</p></Card>
 }
@@ -59,7 +59,7 @@ const Weigh = () => {
   const [v, setV] = useState<number | null>(currentWeight.value), ok = v !== null && v >= 30 && v <= 250
   const save = async () => {
     const same = measures.value.find((m) => m.date === today.value), before = weights.value.filter((m) => m.date < today.value).at(-1)?.weight
-    await measureStore.save({ ...(same ?? { id: uid(), date: today.value }), weight: v! }); await closeSheet(); say(before ? `Peso salvo: ${signed(v! - before) || 'sem mudança'}${v === before ? '' : ' kg'} desde o último` : 'Peso salvo')
+    await measureStore.save({ ...(same ?? { id: uid(), date: today.value }), weight: v! }); await closeSheet(); say(before ? `Peso salvo: ${v === before ? 'sem mudança' : `${signed(v! - before)} kg`} desde o último` : 'Peso salvo')
   }
   return <><SheetHead title="Peso de hoje" /><Stepper id="peso" label="Peso" unit="kg" step={0.1} min={0} max={250} value={v} onChange={setV} /><p class="fine">Pese pela manhã, em jejum, uma vez por semana. O peso oscila de um dia para o outro.</p><Btn wide disabled={!ok} onClick={() => void save()}>Salvar</Btn></>
 }

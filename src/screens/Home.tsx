@@ -74,6 +74,9 @@ export const Home = () => {
       <Today />
       <Week />
     </div><div class="col">
+      <Card><Head title="Nutrição de hoje"><a class="lnk" href={href('nutricao')}>Abrir<ArrowRight /></a></Head>
+        <div class="nut"><div><span>Calorias</span><b>{num(kcal, 0)}<em> / {num(s.kcalGoal)}</em></b><Bar v={kcal / (s.kcalGoal || 1)} label="Calorias" /></div><div><span>Proteína</span><b>{num(prot, 0)}<em> / {num(s.proteinGoal)} g</em></b><Bar v={prot / (s.proteinGoal || 1)} label="Proteína" /></div></div>
+        <Btn wide kind="soft" onClick={() => void go('nutricao')}><Utensils />Registrar refeição</Btn></Card>
       <Card><Head title="Peso"><a class="lnk" href={href('evolucao')}>Evolução<ArrowRight /></a></Head>
         <div class="wt"><div><strong>{num(w)}</strong><span>kg</span></div><p>{d ? <><b>{signed(d)} kg</b> desde o início</> : 'Este é o seu ponto de partida'}</p></div>
         <Bar v={goalProgress(p.startWeight, w, p.goalWeight)} label="Progresso até a meta de peso" />
@@ -84,9 +87,6 @@ export const Home = () => {
         <Card><a href={href('conquistas')} class="cov" aria-label="Ver nível e conquistas" /><CalendarClock class="hot" /><strong class="n">{num(g.xp)}</strong><p>XP, nível {g.level.name}</p><small class="fine">Faltam {num(g.level.left)} para o nível {g.level.n + 1}</small></Card>
       </div>
       <Challenge />
-      <Card><Head title="Nutrição de hoje"><a class="lnk" href={href('nutricao')}>Abrir<ArrowRight /></a></Head>
-        <div class="nut"><div><span>Calorias</span><b>{num(kcal, 0)}<em> / {num(s.kcalGoal)}</em></b><Bar v={kcal / (s.kcalGoal || 1)} label="Calorias" /></div><div><span>Proteína</span><b>{num(prot, 0)}<em> / {num(s.proteinGoal)} g</em></b><Bar v={prot / (s.proteinGoal || 1)} label="Proteína" /></div></div>
-        <Btn wide kind="soft" onClick={() => void go('nutricao')}><Utensils />Registrar refeição</Btn></Card>
     </div></div>
   </main>
 }

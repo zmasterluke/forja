@@ -99,9 +99,10 @@ export const load = async () => {
 }
 
 // ── Perfil e ajustes ──────────────────────────────────────────────────────────
-export const saveProfile = async (p: Profile) => { await guard(D.setKv('profile', p)); profile.value = p }
+// A tela muda na hora e a gravação vem em seguida: esperar o banco fazia o campo voltar ao valor antigo ao digitar rápido.
+export const saveProfile = async (p: Profile) => { profile.value = p; await guard(D.setKv('profile', p)) }
 export const saveSettings = async (patch: Partial<Settings>) => {
-  const next = { ...settings.value, ...patch }; await guard(D.setKv('settings', next)); settings.value = next
+  const next = { ...settings.value, ...patch }; settings.value = next; await guard(D.setKv('settings', next))
 }
 export const askPersist = async () => { try { return (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.()) || false } catch { return false } }
 
@@ -137,7 +138,7 @@ export const moveDay = async (from: string, to: string) => {
   return undo
 }
 export const resetDay = dropOverride
-export const saveWeek = async (w: (string | null)[]) => { await guard(D.setKv('week', w)); week.value = w }
+export const saveWeek = async (w: (string | null)[]) => { week.value = w; await guard(D.setKv('week', w)) }
 
 export const saveRoutine = async (r: Routine) => {
   await guard(D.put('routines', r))
@@ -165,11 +166,14 @@ export const itemsFor = (items: RoutineItem[], minutes: number | null) => {
 }
 
 // ── Treino em andamento ───────────────────────────────────────────────────────
-let writing: Promise<unknown> = Promise.resolve()
+let writing: Promise<unknown> = Promise.resolve(), queued = false
 export const patchActive = (fn: (a: ActiveSession) => ActiveSession) => {
   if (!active.value) return
-  const next = fn(active.value); active.value = next
-  writing = writing.then(() => guard(D.setKv('active', next))).catch(() => undefined)
+  active.value = fn(active.value)
+  if (queued) return
+  // Várias mudanças seguidas viram uma gravação só, sempre com o estado mais novo.
+  queued = true
+  writing = writing.then(() => { queued = false; const a = active.value; return a ? guard(D.setKv('active', a)) : undefined }).catch(() => undefined)
 }
 export const restOf = (ex: string, fallback: number) => restPrefs.value[ex] ?? fallback
 export const setRest = (ex: string, sec: number) => {

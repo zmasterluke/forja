@@ -2,8 +2,10 @@ import { EX } from '../data/exercises'
 import type { Exercise, Routine, RoutineItem, Session, SessionExercise, SetEntry } from './types'
 import { diffDays, iso } from './dates'
 
-export const num = (n: number, d = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: d })
-export const signed = (n: number, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n), d)
+const NF: Intl.NumberFormat[] = []
+/** Criar o formatador é lento, então há um por número de casas. */
+export const num = (n: number, d = 1) => (NF[d] ??= new Intl.NumberFormat('pt-BR', { maximumFractionDigits: d })).format(n)
+export const signed = (n: number, d = 1) => { const t = num(Math.abs(n), d); return t === '0' ? '0' : (n > 0 ? '+' : '−') + t }
 
 /** Epley. Só é usado até 12 repetições, onde a estimativa ainda é razoável. */
 export const e1rm = (kg: number, reps: number) => (reps <= 1 ? kg : kg * (1 + Math.min(reps, 12) / 30))

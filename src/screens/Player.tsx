@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Check, ChevronLeft, ChevronRight, Info, ListOrdered, Minimize2, Plus, RefreshCw, SkipForward, Timer, Trash2, Trophy } from 'lucide-preact'
 import { EX, MUSCLE_NAMES } from '../data/exercises'
 import { bestSet, countSets, doneSets, historyOf, itemVolume, num, signed, TOWER, volume } from '../lib/calc'
@@ -44,10 +44,20 @@ const Hold = ({ seconds, side, onDone }: { seconds: number; side?: boolean; onDo
     <div class="row2"><Btn kind="soft" onClick={() => setSt(null)}>Cancelar</Btn><Btn kind="soft" disabled={prep || (side && st.n === 1)} onClick={() => { const s = Math.max(1, Math.round(seconds - left)); setSt(null); onDone(s) }}>Parar aqui</Btn></div></div>
 }
 
+/** O texto fica no próprio campo e só vai para o treino quando a digitação para ou o campo perde o foco. */
+const Note = ({ k, value }: { k: number; value: string }) => {
+  const [t, setT] = useState(value), pend = useRef<string | null>(null), timer = useRef(0)
+  const flush = () => { clearTimeout(timer.current); const note = pend.current; if (note === null) return; pend.current = null; patchItem(k, (i) => ({ ...i, note })) }
+  useEffect(() => { document.addEventListener('visibilitychange', flush); return () => { document.removeEventListener('visibilitychange', flush); flush() } }, [])
+  return <label class="fld" for={`nota-${k}`}><span>Observações</span><textarea id={`nota-${k}`} rows={2} maxLength={300} placeholder="Ajuste do banco, dor, sensação" value={t} onBlur={flush} onInput={(ev) => { setT(pend.current = ev.currentTarget.value); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }} /></label>
+}
+
 export const Player = () => {
   const a = active.value; const [sel, setSel] = useState<number | null>(null)
   useEffect(() => { keepAwake(true); return () => keepAwake(false) }, [])
   useEffect(() => setSel(null), [a?.index])
+  const now = a?.items[Math.min(a.index, a.items.length - 1)]
+  const [adv, last] = useMemo(() => now ? [adviceFor(now.ex, now.lo, now.hi), historyOf(sessions.value, now.ex).at(-1)] as const : [null!, undefined] as const, [now?.ex, now?.lo, now?.hi, sessions.value])
   if (!a) return <Page title="Nenhum treino em andamento" onBack><Empty title="Pronto para começar?" action={<Btn onClick={() => void go('treinos')}>Escolher treino</Btn>}>Seu próximo treino está na aba Treinos.</Empty></Page>
   const k = Math.min(a.index, a.items.length - 1), it = a.items[k]
   const jump = (n: number) => { patchActive((x) => ({ ...x, index: Math.min(x.items.length - 1, Math.max(0, n)) })); scrollTo(0, 0) }
@@ -61,7 +71,7 @@ export const Player = () => {
   if (!it) return <main class="page ply">{top}<Empty title="Treino vazio" action={<Btn onClick={add}><Plus />Adicionar exercício</Btn>}>Adicione um exercício para continuar.</Empty></main>
 
   const e = EX.get(it.ex)!, cur = sel !== null && it.sets[sel] ? sel : it.sets.findIndex((s) => !s.done), s = it.sets[cur], all = it.sets.every((x) => x.done)
-  const adv = adviceFor(e.id, it.lo, it.hi), last = historyOf(sessions.value, e.id).at(-1), last1 = last && doneSets(last.item)
+  const last1 = last && doneSets(last.item)
   const complete = (reps = s.reps) => {
     unlockAudio()
     const was = s.done, more = it.sets.some((x, j) => j !== cur && !x.done) || a.items.some((x, j) => j !== k && x.sets.some((y) => !y.done))
@@ -73,21 +83,20 @@ export const Player = () => {
   const n = it.sets.slice(0, cur + 1).filter((x) => !x.warm).length
   return <main class="page ply">{top}
     <div class="segs" role="progressbar" aria-label="Progresso do treino" aria-valuenow={done} aria-valuemin={0} aria-valuemax={done + left}>{a.items.map((i, j) => <i class={j === k ? 'on' : ''}><u style={{ width: `${(i.sets.filter((x) => x.done).length / Math.max(1, i.sets.length)) * 100}%` }} /></i>)}</div>
-    <button type="button" class="stage sm" aria-label={`Ver instruções de ${e.name}`} onClick={() => openSheet(() => <><SheetHead title={e.name} /><div class="stage"><Figure e={e} live /></div><ExerciseInfo e={e} /></>)}><Figure e={e} live /><Info /></button>
-    <div class="exh"><div><p class="when">Exercício {k + 1} de {a.items.length} · {MUSCLE_NAMES[e.focus ?? e.group]}</p><h1>{e.name}</h1><p>{e.station ?? 'Sem a estação'} · {range(e, it.lo, it.hi)}{e.kind === 'tempo' ? '' : ' repetições'}{e.side ? ' por lado' : ''}</p></div>
+    <div class="exh"><button type="button" class="exf" aria-label={`Ver instruções de ${e.name}`} onClick={() => openSheet(() => <><SheetHead title={e.name} /><div class="stage"><Figure e={e} live /></div><ExerciseInfo e={e} /></>)}><Figure e={e} /><span><Info />Como fazer</span></button><div><p class="when">Exercício {k + 1} de {a.items.length} · {MUSCLE_NAMES[e.focus ?? e.group]}</p><h1>{e.name}</h1><p>{e.station ?? 'Sem a estação'} · {range(e, it.lo, it.hi)}{e.kind === 'tempo' ? '' : ' repetições'}{e.side ? ' por lado' : ''}</p></div>
       <IconBtn label="Trocar exercício" onClick={() => openSwap(e.id, (id) => patchItem(k, (i) => { const x = buildItem(itemOf(id, i.sets.length)); return i.sets.some((y) => y.done) ? i : x }))} disabled={it.sets.some((x) => x.done)}><RefreshCw /></IconBtn></div>
     {!all && <div class={`adv ${adv.action}`}><b>{adv.title}</b><p>{adv.why}</p>{adv.next && <button type="button" onClick={() => { const id = adv.next!; patchItem(k, (i) => buildItem(itemOf(id, i.sets.length))) }} disabled={it.sets.some((x) => x.done)}>Trocar por {EX.get(adv.next)!.name}</button>}</div>}
     {last1 && <p class="lst">Último treino, {fmtFull(last!.date)}: <b>{last1.map((x) => (e.kind === 'carga' ? `${num(x.kg ?? 0, 2)}×${x.reps}` : x.reps)).join(' · ')}{e.kind === 'tempo' ? ' s' : ''}</b></p>}
     <div class="sets">{it.sets.map((x, j) => j === cur ? <div class="set cur">
       <div class="sth"><b>{x.warm ? 'Aquecimento' : `Série ${n}`}</b><button type="button" aria-pressed={!!x.warm} onClick={() => patchSet(k, j, { warm: !x.warm })}>Aquecimento</button>{it.sets.length > 1 && <IconBtn label="Remover série" onClick={() => { patchItem(k, (i) => ({ ...i, sets: i.sets.filter((_, m) => m !== j) })); setSel(null) }}><Trash2 /></IconBtn>}</div>
-      {e.kind === 'carga' && <Stepper id={`kg-${j}`} label="Carga" unit="kg" step={plateOf(e.id)} value={x.kg} max={e.equip === 'estacao' ? TOWER : 200} onChange={(v) => patchSet(k, j, { kg: v })} />}
-      <Stepper id={`rp-${j}`} label={e.kind === 'tempo' ? 'Tempo' : 'Repetições'} unit={e.kind === 'tempo' ? 's' : 'reps'} step={e.kind === 'tempo' ? 5 : 1} max={999} value={x.reps} onChange={(v) => patchSet(k, j, { reps: v == null ? null : Math.round(v) })} />
+      <div class={e.kind === 'carga' ? 'pair' : ''}>{e.kind === 'carga' && <Stepper id={`kg-${j}`} label="Carga" unit="kg" step={plateOf(e.id)} value={x.kg} max={e.equip === 'estacao' ? TOWER : 200} onChange={(v) => patchSet(k, j, { kg: v })} />}
+      <Stepper id={`rp-${j}`} label={e.kind === 'tempo' ? 'Tempo' : 'Repetições'} unit={e.kind === 'tempo' ? 's' : 'reps'} step={e.kind === 'tempo' ? 5 : 1} max={999} value={x.reps} onChange={(v) => patchSet(k, j, { reps: v == null ? null : Math.round(v) })} /></div>
       {e.kind === 'tempo' && !x.done && !!x.reps && <Hold key={`${k}-${j}`} seconds={x.reps} side={e.side} onDone={complete} />}
     </div> : <button type="button" class={`set ${x.done ? 'ok' : ''}`} onClick={() => setSel(j)} aria-label={`Editar série ${j + 1}: ${setText(e.kind, x)}${x.done ? ', concluída' : ''}`}><i>{x.warm ? 'A' : it.sets.slice(0, j + 1).filter((y) => !y.warm).length}</i><span>{setText(e.kind, x)}</span>{x.done ? <Tick /> : <em>Editar</em>}</button>)}</div>
     <div class="row2"><Btn kind="soft" onClick={() => patchItem(k, (i) => ({ ...i, sets: [...i.sets, { ...(i.sets.at(-1) ?? { kg: null, reps: i.lo }), warm: false, done: false }] }))}><Plus />Série</Btn>
       <Btn kind="soft" onClick={() => openSheet(() => <RestForm k={k} />)}><Timer />Pausa {it.rest} s</Btn></div>
     {all && <Card cls="eff"><b>Como foi a execução?</b><div class="chips" role="group" aria-label="Como foi a execução">{EFFORT.map(([v, t]) => <button type="button" aria-pressed={it.effort === v} onClick={() => patchItem(k, (i) => ({ ...i, effort: v }))}>{t}</button>)}</div><p class="fine">Isso ajusta a sugestão de carga do próximo treino.</p></Card>}
-    <label class="fld" for={`nota-${k}`}><span>Observações</span><textarea id={`nota-${k}`} key={k} rows={2} maxLength={300} placeholder="Ajuste do banco, dor, sensação" value={it.note ?? ''} onInput={(ev) => { const note = ev.currentTarget.value; patchItem(k, (i) => ({ ...i, note })) }} /></label>
+    <Note key={`${a.id}-${k}`} k={k} value={it.note ?? ''} />
     <div class="dock">{a.rest && <RestBar a={a} key={a.rest.until - a.rest.total * 1000} />}
       <div class="dk"><IconBtn label="Exercício anterior" disabled={!k} onClick={() => jump(k - 1)}><ChevronLeft /></IconBtn>
         {cur >= 0 && s ? <Btn wide disabled={!!bad} onClick={() => complete()}><Check />{bad || (s.done ? 'Salvar série' : `Concluir ${s.warm ? 'aquecimento' : `série ${n}`}`)}</Btn>

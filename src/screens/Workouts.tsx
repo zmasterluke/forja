@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks'
-import { ArrowDown, ArrowUp, ChevronRight, Pencil, Play, Plus, RefreshCw, Search, Trash2, TriangleAlert } from 'lucide-preact'
+import { ArrowDown, ArrowUp, ChevronRight, Pencil, Play, Plus, RefreshCw, Trash2, TriangleAlert } from 'lucide-preact'
 import { EQUIP_NAMES, EX, EXERCISES, GROUPS, MUSCLE_NAMES, SOURCE_NOTES } from '../data/exercises'
 import { bestSet, estimateMinutes, historyOf, num, weeklySets } from '../lib/calc'
 import { DAY, addDays, fmtFull, fmtLong, relative, weekDays, weekday } from '../lib/dates'
 import { active, adaptOn, alternatives, available, cardio, deleteRoutine, factoryRoutine, itemsFor, plateOf, planFor, resetDay, restOf, routineList, routines, saveRoutine, saveWeek, say, sessions, setDay, setRest, settings, startSession, today, uid, week } from '../lib/store'
 import type { Exercise, Group, Routine, RoutineItem } from '../lib/types'
-import { Btn, Card, Chips, Empty, Head, IconBtn, NumField, Page, Seg, SheetHead, Tick, ask } from '../ui/bits'
+import { Btn, Card, Chips, Empty, Head, IconBtn, NumField, Page, SearchBox, Seg, SheetHead, Tick, ask } from '../ui/bits'
 import { closeSheet, go, href, openSheet, route } from '../ui/nav'
 import { LineChart, Rows } from '../ui/Chart'
 import { Figure } from '../ui/Figure'
@@ -37,7 +37,7 @@ const WeekView = () => {
   const [off, setOff] = useState(0); const days = weekDays(addDays(today.value, off * 7))
   const vol = weeklySets(week.value, routines.value)
   const data = GROUPS.filter((g) => g.id !== 'cardio').map((g) => ({ name: g.name, v: vol[g.id] ?? 0 }))
-  return <><Seg label="Semana exibida" value={String(off)} options={[['0', 'Esta semana'], ['1', 'Próxima']]} onChange={(x) => setOff(Number(x))} />
+  return <><Head title={off ? 'Próxima semana' : 'Esta semana'}><button type="button" class="lnk" onClick={() => setOff(off ? 0 : 1)}>{off ? 'Ver esta semana' : 'Ver a próxima'}</button></Head>
     <div class="list days">{days.map((d) => { const p = planFor(d)
       return <a href={href('dia', d)} class={d === today.value ? 'now' : ''}><i class="dn"><b>{Number(d.slice(8))}</b>{DAY[weekday(d)].slice(0, 3)}</i><span><b>{p.done?.name ?? p.routine?.name ?? 'Descanso'}</b><small>{p.done ? 'Concluído' : p.override?.why === 'pulado' ? 'Pulado' : p.routine ? p.routine.focus : 'Livre ou atividade leve'}</small></span>{p.done ? <Tick /> : <ChevronRight />}</a> })}</div>
     <Btn wide kind="soft" onClick={() => void go('organizar')}><Pencil />Reorganizar a semana padrão</Btn>
@@ -54,13 +54,17 @@ const Models = () => {
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const EQ: [string, string][] = [['', 'Todo equipamento'], ['estacao', 'Estação'], ['mochila', 'Mochila ou objetos'], ['casa', 'Apoio de casa'], ['corpo', 'Peso corporal']]
+/** Filtros da biblioteca, mantidos ao abrir um exercício e voltar. */
+let seen = { q: '', g: '', eq: '' }
+const haystack = new Map(EXERCISES.map((e) => [e.id, norm(`${e.name} ${MUSCLE_NAMES[e.group]} ${e.station ?? ''}`)]))
 export const Library = ({ pick, only }: { pick?: (id: string) => void; only?: Group }) => {
-  const [q, setQ] = useState(''); const [g, setG] = useState<string>(only ?? ''); const [eq, setEq] = useState('')
-  const l = EXERCISES.filter((e) => (!g || e.group === g) && (!eq || e.equip === eq) && (!pick || (available(e.id) && !e.cardio)) && norm(`${e.name} ${MUSCLE_NAMES[e.group]} ${e.station ?? ''}`).includes(norm(q)))
+  const [f, setF] = useState(() => (pick ? { q: '', g: (only ?? '') as string, eq: '' } : seen)), { q, g, eq } = f
+  const put = (p: Partial<typeof seen>) => setF((x) => { const n = { ...x, ...p }; if (!pick) seen = n; return n })
+  const l = EXERCISES.filter((e) => (!g || e.group === g) && (!eq || e.equip === eq) && (!pick || (available(e.id) && !e.cardio)) && haystack.get(e.id)!.includes(norm(q.trim())))
   const groups = GROUPS.filter((x) => l.some((e) => e.group === x.id))
-  return <><label class="srch"><Search /><input id="busca-ex" type="search" value={q} placeholder="Buscar exercício" aria-label="Buscar exercício" onInput={(e) => setQ(e.currentTarget.value)} /></label>
-    <Chips label="Grupo muscular" value={g} options={[['', 'Todos'], ...GROUPS.filter((x) => !pick || x.id !== 'cardio').map((x) => [x.id, x.name] as [string, string])]} onChange={setG} />
-    <Chips label="Equipamento" value={eq} options={EQ} onChange={setEq} />
+  return <><SearchBox id="busca-ex" label="Buscar exercício" placeholder="Buscar exercício" value={q} onChange={(q) => put({ q })} />
+    <Chips label="Grupo muscular" value={g} options={[['', 'Todos'], ...GROUPS.filter((x) => !pick || x.id !== 'cardio').map((x) => [x.id, x.name] as [string, string])]} onChange={(g) => put({ g })} />
+    <Chips label="Equipamento" value={eq} options={EQ} onChange={(eq) => put({ eq })} />
     {!l.length && <Empty title="Nenhum exercício encontrado">Tente outro nome ou tire um filtro.</Empty>}
     {groups.map((x) => <section><Head title={x.name} /><div class="exg">{l.filter((e) => e.group === x.id).map((e) => {
       const c = <><div class="th"><Figure e={e} /></div><b>{e.name}</b><small>{e.needs && !settings.value.hasHandle ? 'Precisa de alça individual' : e.station ?? EQUIP_NAMES[e.equip]}</small></>
