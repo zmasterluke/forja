@@ -61,6 +61,8 @@ export const recordsTimeline = (all: Session[]): Map<string, Record_[]> => {
 // ── Progressão ────────────────────────────────────────────────────────────────
 export type Advice = { action: 'comecar' | 'manter' | 'subir' | 'reduzir' | 'evoluir'; kg: number | null; title: string; why: string; next?: string }
 
+/** Carga máxima da torre, pela ficha da Elite X 65 kg. */
+export const TOWER = 65
 export const stepFor = (e: Exercise, plate: number) => (e.equip === 'estacao' ? plate : e.inc ?? 1)
 const round = (v: number, step: number) => Math.max(step, Math.round(v / step) * step)
 
@@ -105,6 +107,7 @@ export const advise = (e: Exercise, lo: number, hi: number, hist: HistoryEntry[]
     ? { action: 'reduzir', kg: lighter, title: `Reduza para ${num(lighter)} kg`, why: 'A técnica falhou e as repetições ficaram abaixo da faixa.' }
     : { action: 'manter', kg, title: `Mantenha ${num(kg)} kg`, why: 'Da última vez a técnica falhou. Repita a carga com movimento limpo.' }
   if (reached(last)) {
+    if (e.equip === 'estacao' && kg + step > TOWER) return { action: 'manter', kg, title: `Mantenha ${num(kg)} kg`, why: `A torre vai até ${TOWER} kg. Para evoluir, faça mais repetições ou desça em 4 segundos.` }
     const big = step / kg > 0.15
     if (big && effort !== 'facil' && !(prev && prev.kg >= kg && reached(prev)))
       return { action: 'manter', kg, title: `Repita ${num(kg)} kg mais uma vez`, why: `O próximo passo (+${num(step)} kg) é grande para esta carga. Confirme ${hi} repetições em mais um treino.` }

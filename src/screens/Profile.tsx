@@ -36,7 +36,7 @@ export const ProfilePage = () => {
   useEffect(() => { void askPersist().then(setSafe) }, [])
   const days = s.lastBackup ? diffDays(iso(new Date(s.lastBackup)), today.value) : null
   return <Page title={p.name} sub={`${p.age} anos · ${num(currentHeight.value)} cm · ${num(currentWeight.value)} kg`} action={<Btn kind="soft" onClick={() => openSheet(() => <EditProfile />)}>Editar</Btn>}>
-    <a class="card lvc" href={href('conquistas')}><Ring v={g.level.progress} size={76} label="Progresso do nível"><b class="lg">{g.level.n}</b></Ring><span><b>{g.level.name}</b><small>{num(g.xp)} XP · faltam {num(g.level.left)}</small><small>{g.achievements.filter((a) => a.done).length} conquistas</small></span><ChevronRight /></a>
+    <a class="card lvc" href={href('conquistas')}><Ring v={g.level.progress} size={76} label="Progresso do nível"><b class="lg">{g.level.n}</b></Ring><span><b>{g.level.name}</b><small>{num(g.xp)} XP · faltam {num(g.level.left)}</small><small>Conquistas: {g.achievements.filter((a) => a.done).length} de {g.achievements.length}</small></span><ChevronRight /></a>
     {canInstall.value && <Btn wide onClick={() => void install()}><Download />Instalar na tela inicial</Btn>}
     {!installed() && !canInstall.value && <p class="note">Para instalar: abra o menu do Chrome e toque em "Adicionar à tela inicial".</p>}
     <Head title="Metas" /><div class="list"><a href={href('metas')}><span><b>Peso, nutrição e mês</b><small>{num(p.goalWeight)} kg · {num(s.kcalGoal)} kcal · {num(s.proteinGoal)} g de proteína</small></span><ChevronRight /></a></div>

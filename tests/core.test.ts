@@ -37,6 +37,7 @@ describe('progressão', () => {
   it('nunca sugere zero nem carga maior ao reduzir', () => {
     const a = adv([S('2026-01-08', 'supino-maquina', x3(5, 5))]); expect(a.kg).toBe(5); expect(a.action).not.toBe('reduzir')
   })
+  it('respeita o limite da torre', () => expect(adv([S('2026-03-08', 'supino-maquina', x3(65, 12))])).toMatchObject({ action: 'manter', kg: 65 }))
   it('peso corporal sugere variação mais difícil', () => {
     const e = EX.get('flexao-inclinada')!, h = historyOf([S('2026-03-08', e.id, [[null, 15], [null, 15]])], e.id)
     expect(advise(e, 8, 15, h, 5, T)).toMatchObject({ action: 'evoluir', next: 'flexao' })

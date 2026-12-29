@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Check, ChevronLeft, ChevronRight, Info, ListOrdered, Minimize2, Plus, RefreshCw, SkipForward, Timer, Trash2, Trophy } from 'lucide-preact'
 import { EX, MUSCLE_NAMES } from '../data/exercises'
-import { bestSet, countSets, doneSets, historyOf, itemVolume, num, signed, volume } from '../lib/calc'
+import { bestSet, countSets, doneSets, historyOf, itemVolume, num, signed, TOWER, volume } from '../lib/calc'
 import { ACHIEVEMENTS, sessionXp } from '../lib/game'
 import { clock, fmtFull, fmtLong } from '../lib/dates'
 import { active, adviceFor, buildItem, discardActive, finishSession, fresh, game, patchActive, plateOf, removeWithUndo, sessionStore, sessions, setRest, updateSession } from '../lib/store'
@@ -80,7 +80,7 @@ export const Player = () => {
     {last1 && <p class="lst">Último treino, {fmtFull(last!.date)}: <b>{last1.map((x) => (e.kind === 'carga' ? `${num(x.kg ?? 0, 2)}×${x.reps}` : x.reps)).join(' · ')}{e.kind === 'tempo' ? ' s' : ''}</b></p>}
     <div class="sets">{it.sets.map((x, j) => j === cur ? <div class="set cur">
       <div class="sth"><b>{x.warm ? 'Aquecimento' : `Série ${n}`}</b><button type="button" aria-pressed={!!x.warm} onClick={() => patchSet(k, j, { warm: !x.warm })}>Aquecimento</button>{it.sets.length > 1 && <IconBtn label="Remover série" onClick={() => { patchItem(k, (i) => ({ ...i, sets: i.sets.filter((_, m) => m !== j) })); setSel(null) }}><Trash2 /></IconBtn>}</div>
-      {e.kind === 'carga' && <Stepper id={`kg-${j}`} label="Carga" unit="kg" step={plateOf(e.id)} value={x.kg} max={400} onChange={(v) => patchSet(k, j, { kg: v })} />}
+      {e.kind === 'carga' && <Stepper id={`kg-${j}`} label="Carga" unit="kg" step={plateOf(e.id)} value={x.kg} max={e.equip === 'estacao' ? TOWER : 200} onChange={(v) => patchSet(k, j, { kg: v })} />}
       <Stepper id={`rp-${j}`} label={e.kind === 'tempo' ? 'Tempo' : 'Repetições'} unit={e.kind === 'tempo' ? 's' : 'reps'} step={e.kind === 'tempo' ? 5 : 1} max={999} value={x.reps} onChange={(v) => patchSet(k, j, { reps: v == null ? null : Math.round(v) })} />
       {e.kind === 'tempo' && !x.done && !!x.reps && <Hold key={`${k}-${j}`} seconds={x.reps} side={e.side} onDone={complete} />}
     </div> : <button type="button" class={`set ${x.done ? 'ok' : ''}`} onClick={() => setSel(j)} aria-label={`Editar série ${j + 1}: ${setText(e.kind, x)}${x.done ? ', concluída' : ''}`}><i>{x.warm ? 'A' : it.sets.slice(0, j + 1).filter((y) => !y.warm).length}</i><span>{setText(e.kind, x)}</span>{x.done ? <Tick /> : <em>Editar</em>}</button>)}</div>

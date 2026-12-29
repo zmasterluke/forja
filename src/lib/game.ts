@@ -18,7 +18,7 @@ export interface Data {
 }
 
 export const LEVELS = ['Faísca', 'Brasa', 'Chama', 'Ferro', 'Ferro forjado', 'Aço', 'Aço temperado', 'Titânio', 'Forja viva', 'Lenda da forja']
-export const xpForLevel = (n: number) => { let t = 0; for (let i = 1; i < n; i++) t += 250 + (i - 1) * 100; return t }
+export const xpForLevel = (n: number) => { let t = 0; for (let i = 1; i < n; i++) t += 300 + (i - 1) * 250; return t }
 export const levelOf = (xp: number) => {
   let n = 1; while (xp >= xpForLevel(n + 1)) n++
   const from = xpForLevel(n), to = xpForLevel(n + 1)

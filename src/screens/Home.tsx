@@ -54,7 +54,7 @@ const Week = () => {
   const days = weekDays(today.value), done = sessions.value.filter((s) => days.includes(s.date)).length, goal = settings.value.weeklyGoal
   return <Card><Head title="Sua semana"><span class="mut">{done} de {goal} treinos</span></Head>
     <div class="wk">{days.map((d) => { const p = planFor(d); const st = p.done ? 'ok' : p.routine ? 'pl' : 'of'
-      return <a href={href('dia', d)} class={`${st} ${d === today.value ? 'now' : ''}`} aria-label={`${fmtLong(d)}: ${p.done ? `${p.done.name} concluído` : p.routine?.name ?? 'descanso'}`}><small>{DAY3[weekday(d)]}</small><i>{p.done ? <Tick /> : p.routine ? p.routine.name.slice(0, 2) : '–'}</i></a> })}</div></Card>
+      return <a href={href('dia', d)} class={`${st} ${d === today.value ? 'now' : ''}`} aria-label={`${fmtLong(d)}: ${p.done ? `${p.done.name} concluído` : p.routine?.name ?? 'descanso'}`}><small>{DAY3[weekday(d)]}</small><i>{p.done ? <Tick /> : p.routine ? p.routine.name.split(' ')[0].slice(0, 5) : '–'}</i></a> })}</div></Card>
 }
 
 const Challenge = () => {
