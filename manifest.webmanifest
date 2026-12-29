@@ -1,0 +1,15 @@
+{
+  "id": "./", "name": "Forja: treino em casa", "short_name": "Forja", "lang": "pt-BR", "dir": "ltr",
+  "description": "Treino em casa, progressão de carga e evolução física, com tudo salvo no aparelho.",
+  "start_url": "./#inicio", "scope": "./", "display": "standalone", "orientation": "any",
+  "background_color": "#0d0b0b", "theme_color": "#0d0b0b", "categories": ["fitness", "health"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Treinos", "url": "./#treinos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Registrar refeição", "url": "./#nutricao", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
